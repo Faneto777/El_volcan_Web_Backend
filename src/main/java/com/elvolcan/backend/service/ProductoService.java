@@ -8,7 +8,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.math.BigDecimal;
 import java.util.List;
 
 @Service
@@ -16,11 +15,14 @@ public class ProductoService {
 
     private final ProductoRepository productoRepository;
     private final CategoriaRepository categoriaRepository;
+    private final ProductoValidator validador;
 
     public ProductoService(ProductoRepository productoRepository,
-                           CategoriaRepository categoriaRepository) {
+                           CategoriaRepository categoriaRepository,
+                           ProductoValidator validador) {
         this.productoRepository = productoRepository;
         this.categoriaRepository = categoriaRepository;
+        this.validador = validador;
     }
 
     public List<Producto> obtenerTodos() {
@@ -28,7 +30,7 @@ public class ProductoService {
     }
 
     public Producto obtenerPorId(String id) {
-        validarId(id);
+        validador.validarId(id);
         return productoRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND, "Producto no encontrado"));
@@ -44,15 +46,15 @@ public class ProductoService {
     }
 
     public Producto crear(Producto producto) {
-        validarProducto(producto, true);
+        validador.validarProducto(producto, true);
         validarIdDisponible(producto.getId());
         producto.setCategoria(obtenerCategoria(producto.getCategoria()));
         return productoRepository.save(producto);
     }
 
     public Producto actualizar(String id, Producto datosActualizados) {
-        validarId(id);
-        validarProducto(datosActualizados, false);
+        validador.validarId(id);
+        validador.validarProducto(datosActualizados, false);
 
         Producto producto = obtenerPorId(id);
         producto.setNombre(datosActualizados.getNombre());
@@ -67,21 +69,9 @@ public class ProductoService {
     }
 
     public void eliminar(String id) {
-        validarId(id);
+        validador.validarId(id);
         Producto producto = obtenerPorId(id);
         productoRepository.delete(producto);
-    }
-
-    public BigDecimal obtenerPrecioFinal(Producto producto) {
-        if (producto == null || producto.getPrecio() == null) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST, "El producto y su precio son obligatorios");
-        }
-        if (Boolean.TRUE.equals(producto.getOferta())
-                && producto.getPrecioOferta() != null) {
-            return producto.getPrecioOferta();
-        }
-        return producto.getPrecio();
     }
 
     private Categoria obtenerCategoria(Categoria categoria) {
@@ -105,98 +95,10 @@ public class ProductoService {
         }
     }
 
-    private void validarProducto(Producto producto, boolean requiereId) {
-        if (producto == null) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST, "El producto es obligatorio");
-        }
-
-        if (requiereId) {
-            validarId(producto.getId());
-        }
-
-        if (producto.getNombre() == null || producto.getNombre().isBlank()) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST, "El nombre del producto es obligatorio");
-        }
-        if (producto.getNombre().trim().length() > 100) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "El nombre del producto no puede superar los 100 caracteres");
-        }
-        if (producto.getPrecio() == null) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST, "El precio del producto es obligatorio");
-        }
-        if (producto.getPrecio().signum() < 0) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST, "El precio no puede ser negativo");
-        }
-        if (producto.getPrecio().scale() > 2
-                || producto.getPrecio().precision() - producto.getPrecio().scale() > 8) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "El precio debe tener hasta 10 dígitos y 2 decimales");
-        }
-        validarStock(producto.getStock());
-        validarPrecioOferta(producto);
-    }
-
-    private void validarId(String id) {
-        if (id == null || id.isBlank()) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST, "El ID del producto es obligatorio");
-        }
-        if (id.trim().length() > 20) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "El ID del producto no puede superar los 20 caracteres");
-        }
-    }
-
     private void validarIdDisponible(String id) {
         if (productoRepository.existsById(id)) {
             throw new ResponseStatusException(
                     HttpStatus.CONFLICT, "Ya existe un producto con ese ID");
-        }
-    }
-
-    private void validarStock(Integer stock) {
-        if (stock == null) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST, "El stock del producto es obligatorio");
-        }
-        if (stock < 0) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST, "El stock no puede ser negativo");
-        }
-    }
-
-    private void validarPrecioOferta(Producto producto) {
-        if (!Boolean.TRUE.equals(producto.getOferta())) {
-            return;
-        }
-        if (producto.getPrecioOferta() == null) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "El precio de oferta es obligatorio cuando el producto está en oferta");
-        }
-        if (producto.getPrecioOferta().signum() < 0) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "El precio de oferta no puede ser negativo");
-        }
-        if (producto.getPrecioOferta().compareTo(producto.getPrecio()) >= 0) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "El precio de oferta debe ser menor que el precio normal");
-        }
-        if (producto.getPrecioOferta().scale() > 2
-                || producto.getPrecioOferta().precision()
-                - producto.getPrecioOferta().scale() > 8) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "El precio de oferta debe tener hasta 10 digitos y 2 decimales");
         }
     }
 

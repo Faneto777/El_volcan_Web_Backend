@@ -27,16 +27,16 @@ public class BoletaService {
     private final BoletaRepository boletaRepository;
     private final ProductoRepository productoRepository;
     private final UsuarioRepository usuarioRepository;
-    private final ProductoService productoService;
+    private final PrecioService precioService;
 
     public BoletaService(BoletaRepository boletaRepository,
                          ProductoRepository productoRepository,
                          UsuarioRepository usuarioRepository,
-                         ProductoService productoService) {
+                         PrecioService precioService) {
         this.boletaRepository = boletaRepository;
         this.productoRepository = productoRepository;
         this.usuarioRepository = usuarioRepository;
-        this.productoService = productoService;
+        this.precioService = precioService;
     }
 
     @Transactional
@@ -84,7 +84,7 @@ public class BoletaService {
                         "No hay stock suficiente para " + producto.getNombre());
             }
 
-            BigDecimal precio = productoService.obtenerPrecioFinal(producto);
+            BigDecimal precio = precioService.calcularPrecioFinal(producto);
             BigDecimal subtotal = precio.multiply(BigDecimal.valueOf(item.cantidad()));
 
             producto.setStock(producto.getStock() - item.cantidad());

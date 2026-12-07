@@ -37,7 +37,8 @@ class ProductoServiceTest {
 
     @BeforeEach
     void setUp() {
-        productoService = new ProductoService(productoRepository, categoriaRepository);
+        productoService = new ProductoService(
+                productoRepository, categoriaRepository, new ProductoValidator());
     }
 
     @Test
@@ -119,27 +120,6 @@ class ProductoServiceTest {
 
         assertEquals(List.of(producto), resultado);
         verify(productoRepository).findByCategoriaId(1L);
-    }
-
-    @Test
-    void deberiaCalcularPrecioDeOfertaSinModificarPrecioBase() {
-        Producto producto = producto("GLP-5", "Gas 5 kg", 10000, 5, categoria(1L));
-        producto.setOferta(true);
-        producto.setPrecioOferta(new BigDecimal("8500"));
-
-        BigDecimal resultado = productoService.obtenerPrecioFinal(producto);
-
-        assertEquals(new BigDecimal("8500"), resultado);
-        assertEquals(new BigDecimal("10000"), producto.getPrecio());
-    }
-
-    @Test
-    void deberiaUsarPrecioNormalCuandoNoHayOferta() {
-        Producto producto = producto("GLP-5", "Gas 5 kg", 10000, 5, categoria(1L));
-
-        BigDecimal resultado = productoService.obtenerPrecioFinal(producto);
-
-        assertEquals(new BigDecimal("10000"), resultado);
     }
 
     private Producto producto(String id, String nombre, int precio, int stock,

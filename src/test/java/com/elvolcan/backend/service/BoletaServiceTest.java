@@ -34,7 +34,7 @@ class BoletaServiceTest {
     @Mock private BoletaRepository boletaRepository;
     @Mock private ProductoRepository productoRepository;
     @Mock private UsuarioRepository usuarioRepository;
-    @Mock private ProductoService productoService;
+    @Mock private PrecioService precioService;
 
     private BoletaService boletaService;
 
@@ -44,7 +44,7 @@ class BoletaServiceTest {
                 boletaRepository,
                 productoRepository,
                 usuarioRepository,
-                productoService);
+                precioService);
     }
 
     @Test
@@ -60,7 +60,7 @@ class BoletaServiceTest {
 
         when(usuarioRepository.findByEmail("cliente@elvolcan.cl")).thenReturn(Optional.of(usuario));
         when(productoRepository.buscarPorIdConBloqueo("CL001")).thenReturn(Optional.of(producto));
-        when(productoService.obtenerPrecioFinal(producto)).thenReturn(new BigDecimal("6500"));
+        when(precioService.calcularPrecioFinal(producto)).thenReturn(new BigDecimal("6500"));
         when(boletaRepository.save(any(Boleta.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         Boleta resultado = boletaService.comprar(request, "cliente@elvolcan.cl");
