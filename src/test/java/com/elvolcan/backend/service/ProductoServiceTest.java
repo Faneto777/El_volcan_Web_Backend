@@ -9,14 +9,14 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.http.HttpStatus;
-import org.springframework.web.server.ResponseStatusException;
+import com.elvolcan.backend.exception.*;
 
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
@@ -61,11 +61,11 @@ class ProductoServiceTest {
         Producto producto = producto("GLP-5", "Gas 5 kg", 10000, 5, categoria(1L));
         when(productoRepository.existsById("GLP-5")).thenReturn(true);
 
-        ResponseStatusException exception = assertThrows(
-                ResponseStatusException.class,
+        NegocioException exception = assertThrows(
+                NegocioException.class,
                 () -> productoService.crear(producto));
 
-        assertEquals(HttpStatus.CONFLICT, exception.getStatusCode());
+        assertInstanceOf(ConflictoException.class, exception);
         verify(productoRepository, never()).save(any());
     }
 
@@ -73,11 +73,11 @@ class ProductoServiceTest {
     void deberiaRechazarStockNegativo() {
         Producto producto = producto("GLP-5", "Gas 5 kg", 10000, -1, categoria(1L));
 
-        ResponseStatusException exception = assertThrows(
-                ResponseStatusException.class,
+        NegocioException exception = assertThrows(
+                NegocioException.class,
                 () -> productoService.crear(producto));
 
-        assertEquals(HttpStatus.BAD_REQUEST, exception.getStatusCode());
+        assertInstanceOf(ReglaNegocioException.class, exception);
         verify(productoRepository, never()).save(any());
     }
 
@@ -87,11 +87,11 @@ class ProductoServiceTest {
         when(productoRepository.existsById("GLP-5")).thenReturn(false);
         when(categoriaRepository.findById(99L)).thenReturn(Optional.empty());
 
-        ResponseStatusException exception = assertThrows(
-                ResponseStatusException.class,
+        NegocioException exception = assertThrows(
+                NegocioException.class,
                 () -> productoService.crear(producto));
 
-        assertEquals(HttpStatus.BAD_REQUEST, exception.getStatusCode());
+        assertInstanceOf(ReglaNegocioException.class, exception);
         verify(productoRepository, never()).save(any());
     }
 
@@ -101,11 +101,11 @@ class ProductoServiceTest {
         producto.setOferta(true);
         producto.setPrecioOferta(new BigDecimal("10000"));
 
-        ResponseStatusException exception = assertThrows(
-                ResponseStatusException.class,
+        NegocioException exception = assertThrows(
+                NegocioException.class,
                 () -> productoService.crear(producto));
 
-        assertEquals(HttpStatus.BAD_REQUEST, exception.getStatusCode());
+        assertInstanceOf(ReglaNegocioException.class, exception);
         verify(productoRepository, never()).save(any());
     }
 

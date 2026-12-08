@@ -14,14 +14,14 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.http.HttpStatus;
-import org.springframework.web.server.ResponseStatusException;
+import com.elvolcan.backend.exception.*;
 
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
@@ -85,11 +85,11 @@ class BoletaServiceTest {
         when(usuarioRepository.findByEmail("cliente@elvolcan.cl")).thenReturn(Optional.of(usuario));
         when(productoRepository.buscarPorIdConBloqueo("CL001")).thenReturn(Optional.of(producto));
 
-        ResponseStatusException exception = assertThrows(
-                ResponseStatusException.class,
+        NegocioException exception = assertThrows(
+                NegocioException.class,
                 () -> boletaService.comprar(request, "cliente@elvolcan.cl"));
 
-        assertEquals(HttpStatus.CONFLICT, exception.getStatusCode());
+        assertInstanceOf(ConflictoException.class, exception);
         assertEquals(1, producto.getStock());
         verify(boletaRepository, never()).save(any());
     }
@@ -100,11 +100,11 @@ class BoletaServiceTest {
                 new ItemCarritoRequest("CL001", 1),
                 new ItemCarritoRequest("CL001", 2)));
 
-        ResponseStatusException exception = assertThrows(
-                ResponseStatusException.class,
+        NegocioException exception = assertThrows(
+                NegocioException.class,
                 () -> boletaService.comprar(request, "cliente@elvolcan.cl"));
 
-        assertEquals(HttpStatus.BAD_REQUEST, exception.getStatusCode());
+        assertInstanceOf(ReglaNegocioException.class, exception);
         verify(usuarioRepository, never()).findByEmail(any());
         verify(productoRepository, never()).buscarPorIdConBloqueo(any());
         verify(boletaRepository, never()).save(any());
@@ -114,11 +114,11 @@ class BoletaServiceTest {
     void deberiaRechazarCarritoVacio() {
         CrearBoletaRequest request = new CrearBoletaRequest(List.of());
 
-        ResponseStatusException exception = assertThrows(
-                ResponseStatusException.class,
+        NegocioException exception = assertThrows(
+                NegocioException.class,
                 () -> boletaService.comprar(request, "cliente@elvolcan.cl"));
 
-        assertEquals(HttpStatus.BAD_REQUEST, exception.getStatusCode());
+        assertInstanceOf(ReglaNegocioException.class, exception);
         verify(usuarioRepository, never()).findByEmail(any());
         verify(boletaRepository, never()).save(any());
     }
@@ -167,11 +167,11 @@ class BoletaServiceTest {
         boleta.setEstado("ANULADA");
         when(boletaRepository.findById(10L)).thenReturn(Optional.of(boleta));
 
-        ResponseStatusException exception = assertThrows(
-                ResponseStatusException.class,
+        NegocioException exception = assertThrows(
+                NegocioException.class,
                 () -> boletaService.anular(10L));
 
-        assertEquals(HttpStatus.CONFLICT, exception.getStatusCode());
+        assertInstanceOf(ConflictoException.class, exception);
         verify(productoRepository, never()).buscarPorIdConBloqueo(any());
         verify(boletaRepository, never()).save(any());
     }
@@ -185,11 +185,11 @@ class BoletaServiceTest {
         boleta.setUsuario(dueno);
         when(boletaRepository.findById(10L)).thenReturn(Optional.of(boleta));
 
-        ResponseStatusException exception = assertThrows(
-                ResponseStatusException.class,
+        NegocioException exception = assertThrows(
+                NegocioException.class,
                 () -> boletaService.obtenerPorId(10L, "cliente@elvolcan.cl", false));
 
-        assertEquals(HttpStatus.FORBIDDEN, exception.getStatusCode());
+        assertInstanceOf(AccesoDenegadoException.class, exception);
     }
 
     @Test

@@ -7,12 +7,12 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.http.HttpStatus;
-import org.springframework.web.server.ResponseStatusException;
+import com.elvolcan.backend.exception.*;
 
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
@@ -51,11 +51,11 @@ class CategoriaServiceTest {
         Categoria categoria = new Categoria();
         categoria.setNombre(" ");
 
-        ResponseStatusException exception = assertThrows(
-                ResponseStatusException.class,
+        NegocioException exception = assertThrows(
+                NegocioException.class,
                 () -> categoriaService.crear(categoria));
 
-        assertEquals(HttpStatus.BAD_REQUEST, exception.getStatusCode());
+        assertInstanceOf(ReglaNegocioException.class, exception);
         verify(categoriaRepository, never()).save(any());
     }
 
@@ -63,10 +63,10 @@ class CategoriaServiceTest {
     void deberiaRechazarCategoriaInexistenteAlConsultar() {
         when(categoriaRepository.findById(99L)).thenReturn(Optional.empty());
 
-        ResponseStatusException exception = assertThrows(
-                ResponseStatusException.class,
+        NegocioException exception = assertThrows(
+                NegocioException.class,
                 () -> categoriaService.obtenerPorId(99L));
 
-        assertEquals(HttpStatus.NOT_FOUND, exception.getStatusCode());
+        assertInstanceOf(RecursoNoEncontradoException.class, exception);
     }
 }

@@ -9,10 +9,13 @@ import com.elvolcan.backend.model.Usuario;
 import com.elvolcan.backend.repository.BoletaRepository;
 import com.elvolcan.backend.repository.ProductoRepository;
 import com.elvolcan.backend.repository.UsuarioRepository;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
+import com.elvolcan.backend.exception.AccesoDenegadoException;
+import com.elvolcan.backend.exception.ConflictoException;
+import com.elvolcan.backend.exception.NoAutenticadoException;
+import com.elvolcan.backend.exception.RecursoNoEncontradoException;
+import com.elvolcan.backend.exception.ReglaNegocioException;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -42,32 +45,28 @@ public class BoletaService {
     @Transactional
     public Boleta comprar(CrearBoletaRequest request, String email) {
         if (request == null || request.items() == null || request.items().isEmpty()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                    "El carrito no puede estar vacío");
+            throw new ReglaNegocioException("El carrito no puede estar vacío");
         }
 
         List<ItemCarritoRequest> items = new ArrayList<>(request.items());
         for (ItemCarritoRequest item : items) {
             if (item == null || item.productoId() == null || item.productoId().isBlank()
                     || item.cantidad() == null || item.cantidad() <= 0) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                        "Cada producto debe tener un ID y una cantidad válida");
+                throw new ReglaNegocioException("Cada producto debe tener un ID y una cantidad válida");
             }
         }
 
         Set<String> productosIncluidos = new HashSet<>();
         for (ItemCarritoRequest item : items) {
             if (!productosIncluidos.add(item.productoId())) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                        "No repitas un producto en el carrito");
+                throw new ReglaNegocioException("No repitas un producto en el carrito");
             }
         }
 
         items.sort((a, b) -> a.productoId().compareTo(b.productoId()));
 
         Usuario usuario = usuarioRepository.findByEmail(email)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "Usuario no encontrado"));
+                .orElseThrow(() -> new RecursoNoEncontradoException("Usuario no encontrado"));
 
         Boleta boleta = new Boleta();
         boleta.setUsuario(usuario);
@@ -76,12 +75,10 @@ public class BoletaService {
 
         for (ItemCarritoRequest item : items) {
             Producto producto = productoRepository.buscarPorIdConBloqueo(item.productoId())
-                    .orElseThrow(() -> new ResponseStatusException(
-                            HttpStatus.NOT_FOUND, "Producto no encontrado: " + item.productoId()));
+                    .orElseThrow(() -> new RecursoNoEncontradoException("Producto no encontrado: " + item.productoId()));
 
             if (producto.getStock() < item.cantidad()) {
-                throw new ResponseStatusException(HttpStatus.CONFLICT,
-                        "No hay stock suficiente para " + producto.getNombre());
+                throw new ConflictoException("No hay stock suficiente para " + producto.getNombre());
             }
 
             BigDecimal precio = precioService.calcularPrecioFinal(producto);
@@ -111,8 +108,7 @@ public class BoletaService {
     @Transactional(readOnly = true)
     public List<Boleta> obtenerMisCompras(String email) {
         if (email == null || email.isBlank()) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED,
-                    "Debes iniciar sesión");
+            throw new NoAutenticadoException("Debes iniciar sesión");
         }
         return boletaRepository.findAllByUsuarioEmailOrderByFechaDesc(email);
     }
@@ -120,12 +116,10 @@ public class BoletaService {
     @Transactional(readOnly = true)
     public Boleta obtenerPorId(Long id, String email, boolean esStaff) {
         Boleta boleta = boletaRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "Boleta no encontrada"));
+                .orElseThrow(() -> new RecursoNoEncontradoException("Boleta no encontrada"));
 
         if (!esStaff && !boleta.getUsuario().getEmail().equals(email)) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
-                    "No puedes consultar boletas de otros usuarios");
+            throw new AccesoDenegadoException("No puedes consultar boletas de otros usuarios");
         }
         return boleta;
     }
@@ -133,19 +127,16 @@ public class BoletaService {
     @Transactional
     public Boleta anular(Long id) {
         Boleta boleta = boletaRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "Boleta no encontrada"));
+                .orElseThrow(() -> new RecursoNoEncontradoException("Boleta no encontrada"));
 
         if ("ANULADA".equals(boleta.getEstado())) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "La boleta ya está anulada");
+            throw new ConflictoException("La boleta ya está anulada");
         }
 
         for (DetalleBoleta detalle : boleta.getDetalles()) {
             String productoId = detalle.getProducto().getId();
             Producto producto = productoRepository.buscarPorIdConBloqueo(productoId)
-                    .orElseThrow(() -> new ResponseStatusException(
-                            HttpStatus.NOT_FOUND, "Producto no encontrado: " + productoId));
+                    .orElseThrow(() -> new RecursoNoEncontradoException("Producto no encontrado: " + productoId));
             producto.setStock(producto.getStock() + detalle.getCantidad());
         }
 

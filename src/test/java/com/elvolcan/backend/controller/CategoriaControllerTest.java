@@ -10,7 +10,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
-import org.springframework.web.server.ResponseStatusException;
+import com.elvolcan.backend.exception.*;
 
 import java.util.List;
 
@@ -18,7 +18,6 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
-import static org.springframework.http.HttpStatus.NOT_FOUND;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -37,7 +36,7 @@ class CategoriaControllerTest {
     @BeforeEach
     void setUp() {
         mockMvc = MockMvcBuilders.standaloneSetup(
-                new CategoriaController(categoriaService)).build();
+                new CategoriaController(categoriaService)).setControllerAdvice(new ApiExceptionHandler()).build();
     }
 
     @Test
@@ -109,7 +108,7 @@ class CategoriaControllerTest {
     @Test
     void deberiaResponder404CuandoCategoriaNoExiste() throws Exception {
         when(categoriaService.obtenerPorId(99L)).thenThrow(
-                new ResponseStatusException(NOT_FOUND, "Categoría no encontrada"));
+                new RecursoNoEncontradoException("Categoría no encontrada"));
 
         mockMvc.perform(get("/api/v1/categorias/99"))
                 .andExpect(status().isNotFound());

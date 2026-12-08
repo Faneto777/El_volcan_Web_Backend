@@ -4,9 +4,10 @@ import com.elvolcan.backend.model.Producto;
 import com.elvolcan.backend.model.Categoria;
 import com.elvolcan.backend.repository.CategoriaRepository;
 import com.elvolcan.backend.repository.ProductoRepository;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import org.springframework.web.server.ResponseStatusException;
+import com.elvolcan.backend.exception.ConflictoException;
+import com.elvolcan.backend.exception.RecursoNoEncontradoException;
+import com.elvolcan.backend.exception.ReglaNegocioException;
 
 import java.util.List;
 
@@ -32,8 +33,7 @@ public class ProductoService {
     public Producto obtenerPorId(String id) {
         validador.validarId(id);
         return productoRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "Producto no encontrado"));
+                .orElseThrow(() -> new RecursoNoEncontradoException("Producto no encontrado"));
     }
 
     public List<Producto> obtenerPorCategoria(Long categoriaId) {
@@ -76,29 +76,24 @@ public class ProductoService {
 
     private Categoria obtenerCategoria(Categoria categoria) {
         if (categoria == null || !esIdCategoriaValido(categoria.getId())) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST, "La categoria es obligatoria");
+            throw new ReglaNegocioException("La categoria es obligatoria");
         }
         return categoriaRepository.findById(categoria.getId())
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.BAD_REQUEST, "La categoria no existe"));
+                .orElseThrow(() -> new ReglaNegocioException("La categoria no existe"));
     }
 
     private void verificarCategoria(Long categoriaId) {
         if (!esIdCategoriaValido(categoriaId)) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST, "El ID de la categoria es obligatorio");
+            throw new ReglaNegocioException("El ID de la categoria es obligatorio");
         }
         if (!categoriaRepository.existsById(categoriaId)) {
-            throw new ResponseStatusException(
-                    HttpStatus.NOT_FOUND, "Categoria no encontrada");
+            throw new RecursoNoEncontradoException("Categoria no encontrada");
         }
     }
 
     private void validarIdDisponible(String id) {
         if (productoRepository.existsById(id)) {
-            throw new ResponseStatusException(
-                    HttpStatus.CONFLICT, "Ya existe un producto con ese ID");
+            throw new ConflictoException("Ya existe un producto con ese ID");
         }
     }
 

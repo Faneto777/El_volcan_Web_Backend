@@ -6,10 +6,10 @@ import com.elvolcan.backend.dto.RegistroRequest;
 import com.elvolcan.backend.model.Usuario;
 import com.elvolcan.backend.repository.UsuarioRepository;
 import com.elvolcan.backend.security.JwtUtil;
-import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
-import org.springframework.web.server.ResponseStatusException;
+import com.elvolcan.backend.exception.ConflictoException;
+import com.elvolcan.backend.exception.NoAutenticadoException;
 
 @Service
 public class UsuarioService {
@@ -28,13 +28,13 @@ public class UsuarioService {
 
     public AuthResponse registrar(RegistroRequest req) {
         if (usuarioRepository.findByEmail(req.email()).isPresent()) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "El email ya esta registrado");
+            throw new ConflictoException("El email ya esta registrado");
         }
         Usuario u = new Usuario();
         u.setNombre(req.nombre());
         u.setEmail(req.email());
         u.setPassword(passwordEncoder.encode(req.password()));
-        u.setRol("CLIENTE"); // el registro publico siempre crea clientes
+        u.setRol("CLIENTE");
         u.setActivo(true);
         usuarioRepository.save(u);
         return respuesta(u);
@@ -42,11 +42,10 @@ public class UsuarioService {
 
     public AuthResponse login(LoginRequest req) {
         Usuario u = usuarioRepository.findByEmail(req.email())
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.UNAUTHORIZED, "Credenciales invalidas"));
+                .orElseThrow(() -> new NoAutenticadoException("Credenciales invalidas"));
         if (!Boolean.TRUE.equals(u.getActivo())
                 || !passwordEncoder.matches(req.password(), u.getPassword())) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Credenciales invalidas");
+            throw new NoAutenticadoException("Credenciales invalidas");
         }
         return respuesta(u);
     }

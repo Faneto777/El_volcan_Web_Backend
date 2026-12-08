@@ -2,9 +2,9 @@ package com.elvolcan.backend.service;
 
 import com.elvolcan.backend.model.Categoria;
 import com.elvolcan.backend.repository.CategoriaRepository;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import org.springframework.web.server.ResponseStatusException;
+import com.elvolcan.backend.exception.RecursoNoEncontradoException;
+import com.elvolcan.backend.exception.ReglaNegocioException;
 
 import java.util.List;
 
@@ -23,8 +23,7 @@ public class CategoriaService {
 
     public Categoria obtenerPorId(Long id) {
         return categoriaRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "Categoría no encontrada"));
+                .orElseThrow(() -> new RecursoNoEncontradoException("Categoría no encontrada"));
     }
 
     public Categoria crear(Categoria categoria) {
@@ -50,8 +49,7 @@ public class CategoriaService {
     private void validarCategoria(Categoria categoria) {
         if (categoria == null || categoria.getNombre() == null
                 || categoria.getNombre().isBlank()) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST, "El nombre de la categoría es obligatorio");
+            throw new ReglaNegocioException("El nombre de la categoría es obligatorio");
         }
     }
 }

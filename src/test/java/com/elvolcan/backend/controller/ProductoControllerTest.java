@@ -11,7 +11,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
-import org.springframework.web.server.ResponseStatusException;
+import com.elvolcan.backend.exception.*;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -20,9 +20,6 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
-import static org.springframework.http.HttpStatus.BAD_REQUEST;
-import static org.springframework.http.HttpStatus.CONFLICT;
-import static org.springframework.http.HttpStatus.NOT_FOUND;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -42,7 +39,7 @@ class ProductoControllerTest {
     @BeforeEach
     void setUp() {
         mockMvc = MockMvcBuilders.standaloneSetup(
-                new ProductoController(productoService)).build();
+                new ProductoController(productoService)).setControllerAdvice(new ApiExceptionHandler()).build();
     }
 
     @Test
@@ -155,7 +152,7 @@ class ProductoControllerTest {
     @Test
     void deberiaResponder404CuandoProductoNoExiste() throws Exception {
         when(productoService.obtenerPorId("NO-EXISTE")).thenThrow(
-                new ResponseStatusException(NOT_FOUND, "Producto no encontrado"));
+                new RecursoNoEncontradoException("Producto no encontrado"));
 
         mockMvc.perform(get("/api/v1/productos/NO-EXISTE"))
                 .andExpect(status().isNotFound());
@@ -164,7 +161,7 @@ class ProductoControllerTest {
     @Test
     void deberiaResponder400CuandoElServicioRechazaElProducto() throws Exception {
         when(productoService.crear(any(Producto.class))).thenThrow(
-                new ResponseStatusException(BAD_REQUEST, "Stock inválido"));
+                new ReglaNegocioException("Stock inválido"));
 
         mockMvc.perform(post("/api/v1/productos")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -183,7 +180,7 @@ class ProductoControllerTest {
     @Test
     void deberiaResponder409CuandoElIdEstaDuplicado() throws Exception {
         when(productoService.crear(any(Producto.class))).thenThrow(
-                new ResponseStatusException(CONFLICT, "Ya existe un producto con ese ID"));
+                new ConflictoException("Ya existe un producto con ese ID"));
 
         mockMvc.perform(post("/api/v1/productos")
                         .contentType(MediaType.APPLICATION_JSON)
