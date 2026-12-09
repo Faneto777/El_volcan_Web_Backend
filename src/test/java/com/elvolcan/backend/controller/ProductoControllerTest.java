@@ -18,6 +18,7 @@ import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -159,10 +160,7 @@ class ProductoControllerTest {
     }
 
     @Test
-    void deberiaResponder400CuandoElServicioRechazaElProducto() throws Exception {
-        when(productoService.crear(any(Producto.class))).thenThrow(
-                new ReglaNegocioException("Stock inválido"));
-
+    void deberiaResponder400CuandoElProductoNoPasaLaValidacion() throws Exception {
         mockMvc.perform(post("/api/v1/productos")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
@@ -174,7 +172,10 @@ class ProductoControllerTest {
                                   "categoria": {"id": 1}
                                 }
                                 """))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("El stock no puede ser negativo"));
+
+        verify(productoService, never()).crear(any(Producto.class));
     }
 
     @Test
