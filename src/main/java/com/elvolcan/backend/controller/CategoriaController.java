@@ -2,6 +2,7 @@ package com.elvolcan.backend.controller;
 
 import com.elvolcan.backend.model.Categoria;
 import com.elvolcan.backend.service.CategoriaService;
+import jakarta.validation.Valid;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.HttpStatus;
@@ -37,7 +38,7 @@ public class CategoriaController {
     @PostMapping
     @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Crear nueva categoría")
-    public ResponseEntity<Categoria> crear(@RequestBody Categoria categoria) {
+    public ResponseEntity<Categoria> crear(@Valid @RequestBody Categoria categoria) {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(categoriaService.crear(categoria));
     }
@@ -46,7 +47,7 @@ public class CategoriaController {
     @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Actualizar una categoria")
     public Categoria actualizar(@PathVariable Long id,
-                                @RequestBody Categoria categoria) {
+                                @Valid @RequestBody Categoria categoria) {
         return categoriaService.actualizar(id, categoria);
     }
 

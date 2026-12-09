@@ -8,14 +8,46 @@ import com.elvolcan.backend.exception.RecursoNoEncontradoException;
 import com.elvolcan.backend.exception.ReglaNegocioException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.validation.FieldError;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
+import java.util.Comparator;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.stream.Collectors;
 
 @RestControllerAdvice
 public class ApiExceptionHandler {
+
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<Map<String, Object>> solicitudInvalida(MethodArgumentNotValidException ex) {
+        List<Map<String, String>> detalles = ex.getBindingResult().getFieldErrors().stream()
+                .sorted(Comparator.comparing(FieldError::getField))
+                .map(error -> Map.of(
+                        "campo", error.getField(),
+                        "mensaje", Objects.requireNonNullElse(error.getDefaultMessage(), "Valor inválido")))
+                .collect(Collectors.toList());
+
+        String mensaje = detalles.size() == 1
+                ? detalles.get(0).get("mensaje")
+                : "Revisa los campos indicados y vuelve a intentarlo";
+
+        return ResponseEntity.badRequest().body(Map.of(
+                "status", HttpStatus.BAD_REQUEST.value(),
+                "error", mensaje,
+                "detalles", detalles));
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<Map<String, Object>> cuerpoSolicitudInvalido(HttpMessageNotReadableException ex) {
+        return ResponseEntity.badRequest().body(Map.of(
+                "status", HttpStatus.BAD_REQUEST.value(),
+                "error", "El cuerpo de la solicitud no tiene un formato válido"));
+    }
 
     @ExceptionHandler(RecursoNoEncontradoException.class)
     public ResponseEntity<Map<String, Object>> recursoNoEncontrado(RecursoNoEncontradoException ex) {

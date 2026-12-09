@@ -2,6 +2,7 @@ package com.elvolcan.backend.controller;
 
 import com.elvolcan.backend.model.Producto;
 import com.elvolcan.backend.service.ProductoService;
+import jakarta.validation.Valid;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.HttpStatus;
@@ -53,7 +54,7 @@ public class ProductoController {
     @PostMapping
     @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Crear un producto")
-    public ResponseEntity<Producto> crear(@RequestBody Producto producto) {
+    public ResponseEntity<Producto> crear(@Valid @RequestBody Producto producto) {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(productoService.crear(producto));
     }
@@ -62,7 +63,7 @@ public class ProductoController {
     @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Actualizar un producto")
     public Producto actualizar(@PathVariable String id,
-                               @RequestBody Producto producto) {
+                               @Valid @RequestBody Producto producto) {
         return productoService.actualizar(id, producto);
     }
 
