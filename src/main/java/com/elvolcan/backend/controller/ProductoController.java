@@ -63,7 +63,7 @@ public class ProductoController {
     @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Actualizar un producto")
     public Producto actualizar(@PathVariable String id,
-                               @Valid @RequestBody Producto producto) {
+                               @RequestBody Producto producto) {
         return productoService.actualizar(id, producto);
     }
 
